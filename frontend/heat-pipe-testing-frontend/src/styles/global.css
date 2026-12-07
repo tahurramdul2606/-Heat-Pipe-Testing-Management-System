@@ -1,0 +1,49 @@
+
+:root {
+  --color-background: #F6EFE2;
+  --color-surface: #FCF8E7;
+  --color-card: #EFE6D4;
+  --color-selected: #E0DED3;
+
+  --color-text-primary: #2C2517;
+  --color-text-secondary: #6B6255;
+  --color-text-muted: #B8B0A0;
+
+  --color-primary: #6F4BC8;
+  --color-accent: #E85A2A;
+  --color-secondary: #4A5168;
+
+  --color-border: #DDD3C1;
+
+  --color-success: #477B58;
+  --color-warning: #C28A32;
+  --color-danger: #B94B40;
+}
+
+html, body, #root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: var(--color-background) !important;
+  color: var(--color-text-primary);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  text-decoration: none !important;
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}

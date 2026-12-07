@@ -1,0 +1,42 @@
+.app-layout {
+    min-height: 100vh;
+}
+
+.main-container {
+    margin-left: 260px;
+    min-height: 100vh;
+}
+
+.main-content {
+    padding: 30px 35px;
+    min-height: calc(100vh - 85px);
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+    .sidebar {
+        display: none;
+    }
+
+    .main-container {
+        margin-left: 0;
+    }
+
+    .top-navbar {
+        padding: 0 18px;
+    }
+
+    .navbar-date,
+    .profile-info {
+        display: none;
+    }
+
+    .navbar-right {
+        gap: 15px;
+    }
+
+    .main-content {
+        padding: 20px 15px;
+    }
+}
