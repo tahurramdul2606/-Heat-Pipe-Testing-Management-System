@@ -1,21 +1,41 @@
 # Heat Pipe Testing Management System
 
-A full-stack web application designed to digitize and manage heat pipe testing operations. The system enables users to organize testing batches, manage heat pipe specifications, record experimental measurements, and review testing history through a centralized dashboard.
+A full-stack web application developed to digitize and streamline heat pipe testing operations. The system provides a centralized platform to manage testing batches, maintain individual heat pipe specifications, record experimental measurements, and generate testing reports.
+
+Built using **React, Java Spring Boot, and MySQL**, the application helps organize testing data, reduce manual recordkeeping, and simplify report management.
+
+## Application Screenshots
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Batch Management
+![Batch Management](screenshots/batchManagement.png)
+
+### Batch Details
+![Heat Pipe Details](screenshots/hpDetail.png)
+
+### Add Testing Data
+![Add Testing Data](screenshots/addTestData.png)
+
+### Testing History
+![Testing History](screenshots/testHistory.png)
 
 ## Features
 
 - **Dashboard:** View total batches, heat pipes, testing records, and recent activities.
 - **Batch Management:** Create and manage testing batches with automatically generated batch numbers.
 - **Heat Pipe Management:** Add multiple heat pipes to a batch and maintain individual pipe specifications.
-- **Testing Data Management:** Record temperature readings, power, voltage, current, angle, and test duration.
-- **Automatic Calculations:** Calculate temperature difference (ΔT = T1 − T2) automatically.
-- **Testing Reports:** Search, filter, view, edit, delete, and export testing records.
-- **Automatic Numbering:** Generate unique batch, pipe, and test numbers.
+- **Testing Data Management:** Record power, voltage, current, temperature readings, angle, and test duration.
+- **Automatic Calculations:** Calculate temperature difference using ΔT = T1 − T2.
+- **Automatic Numbering:** Generate batch, pipe, and test numbers automatically.
+- **Testing History:** View, search, filter, edit, and delete testing records.
+- **Report Export:** Export filtered testing records to Excel (.xlsx), CSV, and printable reports.
 - **Data Validation:** Validate incoming data and handle API errors.
 
 ## Technology Stack
 
-**Frontend**
+### Frontend
 - React 19
 - Vite
 - JavaScript
@@ -23,7 +43,7 @@ A full-stack web application designed to digitize and manage heat pipe testing o
 - React Icons
 - CSS / Bootstrap
 
-**Backend**
+### Backend
 - Java 21
 - Spring Boot 4.2
 - Spring Data JPA
@@ -31,7 +51,7 @@ A full-stack web application designed to digitize and manage heat pipe testing o
 - REST APIs
 - Maven
 
-**Database**
+### Database
 - MySQL 8
 
 ## Project Structure
@@ -39,21 +59,31 @@ A full-stack web application designed to digitize and manage heat pipe testing o
 ```text
 Heat-Pipe-Testing-Management-System/
 │
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── styles/
-│   └── package.json
-│
 ├── backend/
-│   ├── src/
-│   │   └── main/
-│   │       ├── java/
-│   │       └── resources/
-│   └── pom.xml
+│   └── heat-pipe-testing-backend/
+│       ├── src/
+│       │   └── main/
+│       │       ├── java/
+│       │       └── resources/
+│       └── pom.xml
+│
+├── frontend/
+│   └── heat-pipe-testing-frontend/
+│       ├── public/
+│       ├── src/
+│       │   ├── components/
+│       │   ├── pages/
+│       │   ├── services/
+│       │   └── styles/
+│       └── package.json
+│
+├── database/
+│   └── hp_db.sql
+│
+├── sampleData/
+│   └── heat-pipe-testing-report.xlsx
+│
+├── screenshots/
 │
 ├── .gitignore
 └── README.md
@@ -63,19 +93,25 @@ Heat-Pipe-Testing-Management-System/
 
 The application uses three primary tables:
 
-- **batches:** Stores batch information and numbering counters.
-- **heat_pipes:** Stores individual heat pipe specifications.
-- **test_records:** Stores experimental measurements and testing results.
+| Table | Description |
+|---|---|
+| `batches` | Stores batch information, pipe diameter, and numbering counters. |
+| `heat_pipes` | Stores individual heat pipe specifications. |
+| `test_records` | Stores experimental measurements and testing results. |
 
-Relationships:
+### Relationships
 
 - One batch can contain multiple heat pipes.
 - One heat pipe can have multiple testing records.
+- Pipe numbers are maintained within their respective batches.
 - Test numbers are generated sequentially within each batch.
+- Temperature difference (ΔT) is calculated automatically by the database.
 
 ## Getting Started
 
 ### Prerequisites
+
+Install the following before running the application:
 
 - Node.js and npm
 - Java 21
@@ -86,76 +122,92 @@ Relationships:
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd Heat-Pipe-Testing-Management-System
+git clone https://github.com/tahurramdul2606/-Heat-Pipe-Testing-Management-System.git
+cd -Heat-Pipe-Testing-Management-System
 ```
 
 ### 2. Set Up the Database
 
-Create the MySQL database:
+Create the database:
 
 ```sql
 CREATE DATABASE hp_report;
 ```
 
-Execute the database schema provided in the project setup.
+Import or execute the SQL schema provided in:
+
+```text
+database/hp_db.sql
+```
 
 ### 3. Configure the Backend
 
 Open:
 
-`backend/src/main/resources/application.properties`
+```text
+backend/heat-pipe-testing-backend/src/main/resources/application.properties
+```
 
-Configure your local MySQL username and password.
+Configure your local MySQL connection details, including:
 
-Never commit real database credentials to GitHub.
+- Database URL
+- MySQL username
+- MySQL password
+
+**Important:** Never commit real database credentials or other secrets to GitHub.
 
 ### 4. Run the Backend
 
+Open a terminal in the backend directory:
+
 ```bash
-cd backend
+cd backend/heat-pipe-testing-backend
 mvn spring-boot:run
 ```
 
 Backend runs at:
 
-`http://localhost:8080`
+```text
+http://localhost:8080
+```
 
 ### 5. Run the Frontend
 
-Open another terminal:
+Open another terminal in the frontend directory:
 
 ```bash
-cd frontend
+cd frontend/heat-pipe-testing-frontend
 npm install
 npm run dev
 ```
 
 Frontend runs at:
 
-`http://localhost:5173`
+```text
+http://localhost:5173
+```
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/batches` | Create batch |
+| POST | `/api/batches` | Create a batch |
 | GET | `/api/batches` | Get all batches |
 | GET | `/api/batches/{id}` | Get batch details |
-| POST | `/api/batches/{id}/pipes` | Add heat pipe |
+| POST | `/api/batches/{id}/pipes` | Add a heat pipe |
 | GET | `/api/batches/{id}/pipes` | Get batch pipes |
 | GET | `/api/pipes/{id}` | Get pipe details |
-| POST | `/api/batches/{id}/tests` | Add testing record |
+| POST | `/api/batches/{id}/tests` | Add a testing record |
 | GET | `/api/batches/{id}/tests` | Get batch testing records |
 | GET | `/api/pipes/{id}/tests` | Get pipe testing records |
-| PUT | `/api/batches/{id}/tests/{testId}` | Update testing record |
-| DELETE | `/api/batches/{id}/tests/{testId}` | Delete testing record |
+| PUT | `/api/batches/{id}/tests/{testId}` | Update a testing record |
+| DELETE | `/api/batches/{id}/tests/{testId}` | Delete a testing record |
 
 ## Future Enhancements
 
-- Professional PDF testing report generation.
+- PDF testing report generation.
 - Advanced report templates and data visualization.
-- User authentication and role-based access.
+- User authentication and role-based access control.
 - Cloud deployment.
 
 ## Author
