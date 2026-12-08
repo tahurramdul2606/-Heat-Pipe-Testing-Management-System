@@ -11,12 +11,17 @@ Built using **React, Java Spring Boot, and MySQL**, the application helps organi
 
 ### Batch Management
 ![Batch Management](screenshots/batchManagement.png)
+![Batch Management](screenshots/batchManagement2.png)
 
 ### Batch Details
 ![Heat Pipe Details](screenshots/hpDetail.png)
 
+### Add Heatpipe
+![Add Heat Pipe](screenshots/addHeatpipe.png)
+
 ### Add Testing Data
 ![Add Testing Data](screenshots/addTestData.png)
+![Add Testing Data](screenshots/addTestData2.png)
 
 ### Testing History
 ![Testing History](screenshots/testHistory.png)
