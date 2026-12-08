@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../services/api";
+import * as XLSX from "xlsx";
 import {
     FiSearch,
     FiFilter,
@@ -52,6 +53,7 @@ function TestingHistory() {
         [records]
     );
 
+
     useEffect(() => {
         const fetchTestingRecords = async () => {
             try {
@@ -60,39 +62,61 @@ function TestingHistory() {
 
                 const batches = await apiRequest("/batches");
 
-                const batchTestResults = await Promise.all(
+                const batchResults = await Promise.all(
                     batches.map(async (batch) => {
-                        const tests = await apiRequest(
-                            `/batches/${batch.batchId}/tests`
+                        const [tests, pipes] = await Promise.all([
+                            apiRequest(`/batches/${batch.batchId}/tests`),
+                            apiRequest(`/batches/${batch.batchId}/pipes`)
+                        ]);
+
+                        const pipeMap = new Map(
+                            pipes.map((pipe) => [pipe.pipeId, pipe])
                         );
 
-                        return tests.map((test) => ({
-                            id: test.testId,
-                            testNumber: `TEST-${String(test.testNumber).padStart(3, "0")}`,
-                            batchNo: test.batchNumber,
-                            pipeNo: test.pipeNumber,
-                            batchId: test.batchId,
-                            pipeId: test.pipeId,
-                            testDateTime: test.testedAt,
-                            power: Number(test.powerW),
-                            angle: Number(test.angle),
-                            voltage: Number(test.voltageV),
-                            current: Number(test.currentA),
-                            t1: Number(test.hotSideT1),
-                            t2: Number(test.coldSideT2),
-                            t3: Number(test.ambientT3),
-                            deltaT: Number(test.deltaT),
-                            duration: Number(test.durationMinutes)
-                        }));
+                        return tests.map((test) => {
+                            const pipe = pipeMap.get(test.pipeId);
+
+                            return {
+                                id: test.testId,
+                                testNumber: `TEST-${String(test.testNumber).padStart(3, "0")}`,
+                                batchNo: test.batchNumber,
+                                pipeNo: test.pipeNumber,
+                                batchId: test.batchId,
+                                pipeId: test.pipeId,
+
+                                // Batch specifications
+                                pipeDiameter: Number(
+                                    batch.pipeDiameter ?? batch.diameter
+                                ),
+
+                                // Pipe specifications
+                                pipeThickness: Number(pipe?.pipeThickness),
+                                liquidQuantity: Number(pipe?.liquidQuantityMl),
+                                wickMaterial: pipe?.wickMaterial ?? "",
+                                innerWallThickness: Number(
+                                    pipe?.innerWallThickness
+                                ),
+
+                                // Test details
+                                testDateTime: test.testedAt,
+                                power: Number(test.powerW),
+                                angle: Number(test.angle),
+                                voltage: Number(test.voltageV),
+                                current: Number(test.currentA),
+                                t1: Number(test.hotSideT1),
+                                t2: Number(test.coldSideT2),
+                                t3: Number(test.ambientT3),
+                                deltaT: Number(test.deltaT),
+                                duration: Number(test.durationMinutes)
+                            };
+                        });
                     })
                 );
 
-                setRecords(batchTestResults.flat());
+                setRecords(batchResults.flat());
 
             } catch (err) {
-                setError(
-                    err.message || "Failed to load testing records."
-                );
+                setError(err.message || "Failed to load testing records.");
             } finally {
                 setLoading(false);
             }
@@ -100,6 +124,7 @@ function TestingHistory() {
 
         fetchTestingRecords();
     }, []);
+
 
     const pipes = useMemo(() => {
         const availableRecords = batchFilter === "all"
@@ -160,28 +185,71 @@ function TestingHistory() {
         setCurrentPage(1);
     };
 
-    const exportCsv = () => {
-        const headers = [
-            "Test Number", "Batch Number", "Pipe Number", "Testing Date & Time",
-            "Power (W)", "Angle (Degrees)", "Voltage (V)", "Current (A)",
-            "T1 (°C)", "T2 (°C)", "T3 (°C)", "Delta T (°C)", "Duration (Minutes)"
+
+
+    const exportExcel = () => {
+        if (!filteredRecords.length) {
+            alert("No testing records available to export.");
+            return;
+        }
+
+        const excelData = filteredRecords.map((record) => ({
+            "Batch Number": record.batchNo,
+            "Pipe Diameter (mm)": record.pipeDiameter,
+            "Pipe Number": record.pipeNo,
+
+            "Pipe Thickness (mm)": record.pipeThickness,
+            "Liquid Quantity (ml)": record.liquidQuantity,
+            "Wick Material": record.wickMaterial,
+            "Inner Wall Thickness (mm)": record.innerWallThickness,
+
+            "Test Number": record.testNumber,
+            "Angle (°)": record.angle,
+
+            "Power (W)": record.power,
+            "Voltage (V)": record.voltage,
+            "Current (A)": record.current,
+
+            "Hot Side T1 (°C)": record.t1,
+            "Cold Side T2 (°C)": record.t2,
+            "Ambient T3 (°C)": record.t3,
+
+            "ΔT (°C)": Number((record.t1 - record.t2).toFixed(2)),
+
+            "Duration (Minutes)": record.duration,
+            "Tested At": record.testDateTime
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+        worksheet["!cols"] = [
+            { wch: 20 }, { wch: 18 }, { wch: 13 },
+            { wch: 21 }, { wch: 21 }, { wch: 16 },
+            { wch: 25 }, { wch: 15 }, { wch: 12 },
+            { wch: 13 }, { wch: 13 }, { wch: 13 },
+            { wch: 19 }, { wch: 20 }, { wch: 19 },
+            { wch: 13 }, { wch: 21 }, { wch: 22 }
         ];
-        const rows = filteredRecords.map((record) => [
-            record.testNumber, record.batchNo, record.pipeNo, record.testDateTime,
-            record.power, record.angle, record.voltage, record.current,
-            record.t1, record.t2, record.t3, record.deltaT, record.duration
-        ]);
-        const csv = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(","))
-            .join("\r\n");
-        const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "testing-history.csv";
-        link.click();
-        URL.revokeObjectURL(url);
+
+        worksheet["!autofilter"] = {
+            ref: XLSX.utils.encode_range({
+                s: { r: 0, c: 0 },
+                e: { r: excelData.length, c: 17 }
+            })
+        };
+
+        const workbook = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            worksheet,
+            "Testing Report"
+        );
+
+        XLSX.writeFile(workbook, "heat-pipe-testing-report.xlsx");
     };
+
+
 
     const handleEditSave = async (event) => {
         event.preventDefault();
@@ -294,7 +362,7 @@ function TestingHistory() {
                 </div>
 
                 <div className="history-export-actions">
-                    <button type="button" className="history-export-btn" onClick={exportCsv}>
+                    <button type="button" className="history-export-btn" onClick={exportExcel}>
                         <FiFileText /> Export Excel
                     </button>
                     <button
@@ -417,56 +485,56 @@ function TestingHistory() {
                     ) : error ? (
                         <p className="history-empty">{error}</p>
                     ) : (
-                    <table className="history-table">
-                        <thead>
-                            <tr>
-                                <th>Test Number</th>
-                                <th>Batch / Pipe</th>
-                                <th>Test Date &amp; Time</th>
-                                <th>Power</th>
-                                <th>Angle</th>
-                                <th>T1</th>
-                                <th>T2</th>
-                                <th>T3</th>
-                                <th>ΔT</th>
-                                <th>Duration</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {pageRecords.length ? pageRecords.map((record) => (
-                                <tr key={record.id}>
-                                    <td><span className="history-test-number">{record.testNumber}</span></td>
-                                    <td>
-                                        <strong>{record.batchNo}</strong>
-                                        <small>Pipe {record.pipeNo}</small>
-                                    </td>
-                                    <td>{formatDateTime(record.testDateTime)}</td>
-                                    <td>{record.power} W</td>
-                                    <td>{record.angle}°</td>
-                                    <td>{record.t1}°</td>
-                                    <td>{record.t2}°</td>
-                                    <td>{record.t3}°</td>
-                                    <td><strong className="history-delta">{record.deltaT}°C</strong></td>
-                                    <td>{record.duration} min</td>
-                                    <td>
-                                        <div className="history-row-actions">
-                                            <button title="View record" aria-label="View record" onClick={() => setSelectedRecord(record)}><FiEye /></button>
-                                            <button title="Edit record" aria-label="Edit record" onClick={() => setEditingRecord({ ...record })}><FiEdit2 /></button>
-                                            <button title="Delete record" aria-label="Delete record" className="delete" onClick={() => setShowDeleteConfirm(record.id)}><FiTrash2 /></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            )) : (
+                        <table className="history-table">
+                            <thead>
                                 <tr>
-                                    <td colSpan="11" className="history-empty">
-                                        No testing records match your filters.
-                                    </td>
+                                    <th>Test Number</th>
+                                    <th>Batch / Pipe</th>
+                                    <th>Test Date &amp; Time</th>
+                                    <th>Power</th>
+                                    <th>Angle</th>
+                                    <th>T1</th>
+                                    <th>T2</th>
+                                    <th>T3</th>
+                                    <th>ΔT</th>
+                                    <th>Duration</th>
+                                    <th>Actions</th>
                                 </tr>
-                            )}
-                        </tbody>
-                    </table>
-                       )}
+                            </thead>
+                            <tbody>
+                                {pageRecords.length ? pageRecords.map((record) => (
+                                    <tr key={record.id}>
+                                        <td><span className="history-test-number">{record.testNumber}</span></td>
+                                        <td>
+                                            <strong>{record.batchNo}</strong>
+                                            <small>Pipe {record.pipeNo}</small>
+                                        </td>
+                                        <td>{formatDateTime(record.testDateTime)}</td>
+                                        <td>{record.power} W</td>
+                                        <td>{record.angle}°</td>
+                                        <td>{record.t1}°</td>
+                                        <td>{record.t2}°</td>
+                                        <td>{record.t3}°</td>
+                                        <td><strong className="history-delta">{record.deltaT}°C</strong></td>
+                                        <td>{record.duration} min</td>
+                                        <td>
+                                            <div className="history-row-actions">
+                                                <button title="View record" aria-label="View record" onClick={() => setSelectedRecord(record)}><FiEye /></button>
+                                                <button title="Edit record" aria-label="Edit record" onClick={() => setEditingRecord({ ...record })}><FiEdit2 /></button>
+                                                <button title="Delete record" aria-label="Delete record" className="delete" onClick={() => setShowDeleteConfirm(record.id)}><FiTrash2 /></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )) : (
+                                    <tr>
+                                        <td colSpan="11" className="history-empty">
+                                            No testing records match your filters.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    )}
                 </div>
 
                 <div className="history-pagination">
